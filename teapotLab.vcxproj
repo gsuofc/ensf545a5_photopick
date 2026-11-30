@@ -21,11 +21,13 @@
   <ItemGroup>
     <ClInclude Include="alignedImage.h" />
     <ClInclude Include="chronoTimekeep.h" />
+    <ClInclude Include="imageObservations.h" />
     <ClInclude Include="saveLoader.h" />
     <ClInclude Include="stb_image.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="alignedImage.cpp" />
+    <ClCompile Include="imageObservations.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="saveLoader.cpp" />
   </ItemGroup>

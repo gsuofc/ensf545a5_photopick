@@ -21,6 +21,7 @@
 #include "stb_image.h"
 #include "alignedImage.h"
 #include "saveLoader.h"
+#include "imageObservations.h"
 using namespace std;
 
 #ifdef HAPTIC
@@ -88,8 +89,12 @@ int usingHaptics = 0;
 double obsX = 0;
 double obsY = 0;
 
+double storedLeftImageX = 0;
+double storedLeftImageY = 0;
+
 //Decide what image to observe
 int observing = 0;
+imageObservations* observations = new imageObservations();
 
 
 string getYesNo(int condition) {
@@ -108,7 +113,19 @@ void calculateFPS() {
 }
 
 void makeObservation() {
-    //Transform 0-1 to image 0-1;
+	//Transform obsX and obsY (would be in 0-1 relative to camera zooming) to actual image coordinates
+    double ndcX = obsX * 2.0 - 1.0;
+    double ndcY = obsY * 2.0 - 1.0;
+    double transformedX = (ndcX / zoom - xCam + 1.0) / 2.0;
+    double transformedY = (ndcY / zoom - yCam + 1.0) / 2.0;
+    if (observing==0) {
+        storedLeftImageX = transformedX;
+        storedLeftImageY = transformedY;
+    }
+    else {
+		observations->addObservation(storedLeftImageX, storedLeftImageY, transformedX, transformedY, hapticMode);
+		cout << "Observation made: Left(" << storedLeftImageX << ", " << storedLeftImageY << ") Right(" << transformedX << ", " << transformedY << ") HapticMode: " << hapticMode << endl;
+    }
     observing = !observing;
 }
 
@@ -134,6 +151,37 @@ void cross(double x, double y, double arm) {
     glVertex2d(x,y-arm); glVertex2d(x,y+arm);
     glEnd();
     glPopMatrix();
+}
+
+void crossObs(double x, double y, double arm, double col) {
+    x -= 0.5;
+    y -= 0.5;
+    x *= 2;
+    y *= 2; //transform 0-1 to -1-1 space;
+    glPushMatrix();
+    glColor3f(1.0, col, 0.0);
+    glBegin(GL_LINES);
+    glVertex2d(x - arm, y); glVertex2d(x + arm, y);
+    glVertex2d(x, y - arm); glVertex2d(x, y + arm);
+    glEnd();
+    glPopMatrix();
+}
+
+void drawCrossesOnObsPoints(int drawRightSide) {
+    int numObs = observations->getNumObservations();
+
+    for (int i = 0; i < numObs; i++) {
+        double leftX = observations->getLeftObservationX(i);
+        double leftY = observations->getLeftObservationY(i);
+
+        double rightX = observations->getRightObservationX(i);
+        double rightY = observations->getRightObservationY(i);
+
+		if (!drawRightSide)
+            crossObs(leftX, leftY, 0.01, 1.0);
+        else
+            crossObs(rightX, rightY, 0.01, 0.5);
+    }
 }
 
 void drawCube(double x, double y, double w, double h) {
@@ -259,8 +307,9 @@ void drawText(int width, int height) {
             "Haptic Mode (1): "+to_string(hapticMode+1),
             "",
             "Observing: ("+to_string(obsX)+","+to_string(obsY)+")",
+			"Left image obs: (" + to_string(storedLeftImageX) + "," + to_string(storedLeftImageY) + ")",
         };
-        int HUDlength = 14;
+        int HUDlength = 15;
         for (int i=0; i<HUDlength; i++) drawBitmapText(0,18*i,HUDTXT[i]);
     }
     string obsText;
@@ -315,9 +364,11 @@ void display() {
         if (observing) {
             leftImage->drawWithoutRotate();
             rightImage->drawWithoutRotate();
+            drawCrossesOnObsPoints(1);
         } else {
             rightImage->drawWithoutRotate();
             leftImage->drawWithoutRotate();
+            drawCrossesOnObsPoints(0);
         }
         
         cross(obsX,obsY,0.5);
@@ -327,9 +378,12 @@ void display() {
         if (observing) {
             leftImage->drawWithoutRotate();
             rightImage->drawWithoutRotate();
-        } else {
+            drawCrossesOnObsPoints(1);
+        }
+        else {
             rightImage->drawWithoutRotate();
             leftImage->drawWithoutRotate();
+            drawCrossesOnObsPoints(0);
         }
         cross(obsX,obsY,0.5);
     } else {
