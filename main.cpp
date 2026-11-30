@@ -70,7 +70,7 @@ int clickedButton = -1;
 //Toggles
 int stereoView = 1;
 int hapticMode = 0;
-int showHud = 1;
+int showHud = 0;
 
 //Zoom and scrolling
 double zoom = 2;
@@ -91,10 +91,21 @@ double obsY = 0;
 
 double storedLeftImageX = 0;
 double storedLeftImageY = 0;
+double storedRightImageX = 0;
+double storedRightImageY = 0;
 
 //Decide what image to observe
 int observing = 0;
 imageObservations* observations = new imageObservations();
+
+enum programState {
+	INTRO,
+	OBSERVING,
+	CONFIRMING,
+	EXITING
+};
+
+programState currentState = INTRO;
 
 
 string getYesNo(int condition) {
@@ -113,6 +124,7 @@ void calculateFPS() {
 }
 
 void makeObservation() {
+	if (currentState != OBSERVING) return;  
 	//Transform obsX and obsY (would be in 0-1 relative to camera zooming) to actual image coordinates
     double ndcX = obsX * 2.0 - 1.0;
     double ndcY = obsY * 2.0 - 1.0;
@@ -123,8 +135,10 @@ void makeObservation() {
         storedLeftImageY = transformedY;
     }
     else {
-		observations->addObservation(storedLeftImageX, storedLeftImageY, transformedX, transformedY, hapticMode);
-		cout << "Observation made: Left(" << storedLeftImageX << ", " << storedLeftImageY << ") Right(" << transformedX << ", " << transformedY << ") HapticMode: " << hapticMode << endl;
+		storedRightImageX = transformedX;
+		storedRightImageY = transformedY;
+		currentState = CONFIRMING;
+		
     }
     observing = !observing;
 }
@@ -145,6 +159,7 @@ void cross(double x, double y, double arm) {
     x*=2;
     y*=2; //transform 0-1 to -1-1 space;
     glPushMatrix();
+    glColor3f(1.0, 1.0, 1.0);
     glLoadIdentity();
     glBegin(GL_LINES);
     glVertex2d(x-arm,y); glVertex2d(x+arm,y);
@@ -312,17 +327,104 @@ void drawText(int width, int height) {
         int HUDlength = 15;
         for (int i=0; i<HUDlength; i++) drawBitmapText(0,18*i,HUDTXT[i]);
     }
-    string obsText;
+    string obsText = "";
+    string obsText2 = "";
 
-    if (observing==0) {
-        obsText = "Observing Left Image";
-    } else {
-        obsText = "Observing Right Image";
+    switch (currentState)
+    {
+    case INTRO:
+        obsText = "Welcome! Use the haptic device to make observations! (Press Enter to start)";
+        obsText2 = "Controls: wsad->pan, qd->zoom, zx->adjust displacement";
+        break;
+    case OBSERVING:
+        if (observing == 0) {
+            obsText = "Observing Left Image";
+        }
+        else {
+            obsText = "Observing Right Image";
+        }
+        break;
+    case CONFIRMING:
+        obsText = "Confirm observation with Enter, or reject observation with Backspace";
+        break;
+    case EXITING:
+        break;
+    default:
+        break;
     }
 
-    drawBitmapText(0,height/2,obsText);
+    drawBitmapText(0,height/4-40,obsText);
+    drawBitmapText(0, height / 4-20, obsText2);
 
     glPopMatrix();
+}
+
+void drawViewports() {
+    drawCube(0, 0, 5, 5);
+
+    if (observing) {
+        leftImage->drawWithoutRotate();
+        rightImage->drawWithoutRotate();
+        drawCrossesOnObsPoints(1);
+    }
+    else {
+        rightImage->drawWithoutRotate();
+        leftImage->drawWithoutRotate();
+        drawCrossesOnObsPoints(0);
+    }
+
+    if (currentState == OBSERVING) cross(obsX, obsY, 0.5);
+}
+
+
+void drawObservingScene(double width, double height) {
+    if (stereoView) {
+        glViewport(width / 4, 0, width / 4, height * .75);
+        leftImage->draw();
+        if (currentState == CONFIRMING) crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0);
+        drawCrossesOnObsPoints(0);
+
+        glViewport((width * 3) / 4, 0, width / 4, height * .75);
+        rightImage->draw();
+        if (currentState == CONFIRMING) crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0);
+        drawCrossesOnObsPoints(1);
+
+        glScaled(PIP_ZOOM, PIP_ZOOM, 1);
+
+        //Draw mini viewports
+        if (currentState == CONFIRMING) {
+            glViewport(0, height/4, width / 8, height * (.75 / 2));
+            leftImage->drawWithoutRotate();
+            drawCrossesOnObsPoints(0);
+            crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0);
+
+            glViewport(width / 8, height / 4, width / 8, height * (.75 / 2));
+            rightImage->drawWithoutRotate();
+            drawCrossesOnObsPoints(1);
+            crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0);
+
+            glViewport(width / 2, height / 4, width / 8, height * (.75 / 2));
+            leftImage->drawWithoutRotate();
+            drawCrossesOnObsPoints(0);
+            crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0);
+
+            glViewport(width / 2 + width / 8, height / 4, width / 8, height * (.75 / 2));
+            rightImage->drawWithoutRotate();
+            drawCrossesOnObsPoints(1);
+            crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0);
+        }
+        else {
+            glViewport(0, 0, width / 4, height * .75);
+            drawViewports();
+            glViewport(width / 2, 0, width / 4, height * .75);
+            drawViewports();
+        }
+    }
+    else {
+        glViewport(0, 0, width, height);
+        leftImage->draw(0.5);
+        rightImage->draw(0.5);
+    }
 }
 
 void display() {
@@ -347,50 +449,8 @@ void display() {
     glEnable(GL_BLEND); //enable transparency
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    if (stereoView) {
-        glViewport(width/4,0,width/4,height*.75);
-        leftImage->draw();
-        drawCube(0,-0.8,0.1,0.1);
-
-        glViewport((width*3)/4,0,width/4, height * .75);
-        rightImage->draw();
-        drawCube(0,-0.8,0.1,0.1);
-
-        glScaled(PIP_ZOOM, PIP_ZOOM, 1);
-
-        //Draw mini viewports
-        glViewport(0,0,width/4, height * .75);
-        drawCube(0,0,5,5);
-        if (observing) {
-            leftImage->drawWithoutRotate();
-            rightImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(1);
-        } else {
-            rightImage->drawWithoutRotate();
-            leftImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(0);
-        }
-        
-        cross(obsX,obsY,0.5);
-
-        glViewport(width/2,0,width/4, height * .75);
-        drawCube(0,0,5,5);
-        if (observing) {
-            leftImage->drawWithoutRotate();
-            rightImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(1);
-        }
-        else {
-            rightImage->drawWithoutRotate();
-            leftImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(0);
-        }
-        cross(obsX,obsY,0.5);
-    } else {
-        glViewport(0,0,width,height);
-        leftImage->draw(0.5);
-        rightImage->draw(0.5);
-    }
+    drawObservingScene(width, height);
+    
     glViewport(0,0,width,height);
 
 #ifdef HAPTIC
@@ -475,6 +535,19 @@ void keyboard(unsigned char key, int x, int y) {
             leftImage->rotateAdd(-0.1);
             break;
 #endif
+        case 13: //enter
+            if (currentState==CONFIRMING) {
+                observations->addObservation(storedLeftImageX, storedLeftImageY, storedRightImageX, storedRightImageY, hapticMode);
+                currentState = OBSERVING;
+            } else if (currentState==INTRO) {
+                currentState = OBSERVING;
+			}
+			break;
+		case 8: //backspace
+            if (currentState==CONFIRMING) {
+                currentState = OBSERVING;
+            }
+			break;
     }
     glutPostRedisplay();
 }
