@@ -76,6 +76,7 @@ int showHud = 0;
 double zoom = 2;
 double xCam = 0;
 double yCam = 0;
+double eyeSepAdj = 0;
 
 int usingHaptics = 0;
 
@@ -333,6 +334,19 @@ void drawText(int width, int height) {
         };
         int HUDlength = 13;
         for (int i=0; i<HUDlength; i++) drawBitmapText(0,18*i,HUDTXT[i]);
+    } else {
+        string HUDTXT[] = {
+            "ENSF545A5 Gavin+Kewei: Photogrammetry Obs Tool",
+            "FPS: "+to_string(displayedFPS),
+            "Pan: w,s,a,d",
+            "Zoom: q,e",
+            "Adjust seperation: z,x",
+            "Make observation: Haptic device button",
+            "Haptic Mode: "+to_string(hapticMode+1),
+            "Observations: "+to_string(observations->getNumObservations()),
+        };
+        int HUDlength = 7;
+        for (int i=0; i<HUDlength; i++) drawBitmapText(0,18*i,HUDTXT[i]);
     }
     string obsText = "";
     string obsText2 = "";
@@ -341,7 +355,7 @@ void drawText(int width, int height) {
     {
     case INTRO:
         obsText = "Welcome! Use the haptic device to make observations! (Press Enter to start)";
-        obsText2 = "Controls: wsad->pan, qd->zoom, zx->adjust displacement";
+        obsText2 = "Controls: Pan view (wsad), Zoom (qe), Adjust 3D (zx)";
         break;
     case OBSERVING:
         if (observing == 0) {
@@ -387,14 +401,18 @@ void drawViewports() {
 void drawObservingScene(double width, double height) {
     if (stereoView) {
         glViewport(width / 4, 0, width / 4, height * .75);
+        glTranslated(eyeSepAdj,0,0);
         leftImage->draw();
         if (currentState == CONFIRMING) crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0, leftImage->getRotationAngle(), leftImage->getXAlign(), leftImage->getYAlign());
         drawCrossesOnObsPoints(0,1);
 
         glViewport((width * 3) / 4, 0, width / 4, height * .75);
+        glTranslated(-eyeSepAdj*2,0,0);
         rightImage->draw();
         if (currentState == CONFIRMING) crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0, rightImage->getRotationAngle(), rightImage->getXAlign(), rightImage->getYAlign());
         drawCrossesOnObsPoints(1,1);
+
+         glTranslated(eyeSepAdj,0,0);
 
         glScaled(PIP_ZOOM, PIP_ZOOM, 1);
 
@@ -515,7 +533,9 @@ void keyboard(unsigned char key, int x, int y) {
             if (zoom<8) zoom*=2;
             break;
         case ' ':
+#ifdef ALLOW_ADJUSTMENT
             stereoView=!stereoView;
+#endif
             break;
         case '1':
             hapticMode=!hapticMode;
@@ -527,12 +547,10 @@ void keyboard(unsigned char key, int x, int y) {
             showHud=!showHud;
             break;
         case 'z':
-            leftImage->alignAdd(0.001, 0);
-            rightImage->alignAdd(-0.001, 0);
+            eyeSepAdj+=0.004;
             break;
         case 'x':
-            leftImage->alignAdd(-0.001, 0);
-            rightImage->alignAdd(0.001, 0);
+            eyeSepAdj-=0.004;
             break;
 #ifdef ALLOW_ADJUSTMENT
         case 'c':
