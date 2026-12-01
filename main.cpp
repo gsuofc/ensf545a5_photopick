@@ -730,8 +730,8 @@ int main(int argc, char** argv) {
     glutPassiveMotionFunc(passiveMotion);
 
 #ifdef CONSTANT_UPDATE
-    glutTimerFunc(0, timer, 0);
-    //glutIdleFunc(idleFunc);
+    //glutTimerFunc(0, timer, 0);
+    glutIdleFunc(idleFunc);
 #endif
 
     glutTimerFunc(0, fps_timer, 0);
