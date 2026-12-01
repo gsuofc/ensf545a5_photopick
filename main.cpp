@@ -175,6 +175,7 @@ void cross(double x, double y, double arm) {
     glPushMatrix();
     glColor3f(1.0, 1.0, 1.0);
     glLoadIdentity();
+    glLineWidth(2.0f);
     glBegin(GL_LINES);
     glVertex2d(x-arm,y); glVertex2d(x+arm,y);
     glVertex2d(x,y-arm); glVertex2d(x,y+arm);
@@ -198,6 +199,7 @@ void crossObs(double x, double y, double arm, double col, double rotate = 0.0, d
     glPushMatrix();
     glColor3f(1.0, col, 0.0);
     glBegin(GL_LINES);
+    glLineWidth(2.0f);
     glVertex2d(x - arm, y); glVertex2d(x + arm, y);
     glVertex2d(x, y - arm); glVertex2d(x, y + arm);
     glEnd();
