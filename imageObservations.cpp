@@ -21,11 +21,11 @@ void imageObservations::clearObservations() {
 	hapticModes.clear();
 }
 
-void imageObservations::saveToFile(const std::string& filename) {
+int imageObservations::saveToFile(const std::string& filename) {
 	std::ofstream outFile(filename);
 	if (!outFile.is_open()) {
 		std::cerr << "Error opening file for writing: " << filename << std::endl;
-		return;
+		return 0;
 	}
 	for (size_t i = 0; i < leftImageObservations.size(); ++i) {
 		outFile << leftImageObservations[i].first << " "
@@ -35,4 +35,5 @@ void imageObservations::saveToFile(const std::string& filename) {
 				<< hapticModes[i] << std::endl;
 	}
 	outFile.close();
+	return 1;
 }

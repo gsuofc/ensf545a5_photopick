@@ -11,10 +11,11 @@
 //#define ALLOW_ADJUSTMENT
 
 #define PIP_ZOOM 1.0
-
+#define TOTAL_OBSERVATIONS 6
 
 #include <iostream>
 #include <string>
+#include <ctime>
 #include "chronoTimekeep.h"
 
 #define STB_IMAGE_IMPLEMENTATION
@@ -103,11 +104,14 @@ enum programState {
 	INTRO,
 	OBSERVING,
 	CONFIRMING,
-	EXITING
+	EXITING,
+    ERROR
 };
 
 programState currentState = INTRO;
-
+std::time_t now = std::time(nullptr);
+std::tm* localTime = std::localtime(&now);
+string filename = "obs_"+to_string(localTime->tm_hour)+to_string(localTime->tm_min)+to_string(localTime->tm_sec)+".txt";
 
 string getYesNo(int condition) {
     if (condition) return "Yes";
@@ -142,6 +146,15 @@ void makeObservation() {
 		
     }
     observing = !observing;
+}
+
+void saveObvervations() {
+    zoom = 2;
+    xCam = 0;
+    yCam = 0;
+    int status = observations->saveToFile(filename);
+    if (status) currentState = EXITING;
+    else currentState = ERROR;
 }
 
 void drawBitmapText(float x, float y, const std::string& text) {
@@ -345,7 +358,7 @@ void drawText(int width, int height) {
             "Haptic Mode: "+to_string(hapticMode+1),
             "Observations: "+to_string(observations->getNumObservations()),
         };
-        int HUDlength = 7;
+        int HUDlength = 8;
         for (int i=0; i<HUDlength; i++) drawBitmapText(0,18*i,HUDTXT[i]);
     }
     string obsText = "";
@@ -369,6 +382,12 @@ void drawText(int width, int height) {
         obsText = "Confirm observation with Enter, or reject observation with Backspace";
         break;
     case EXITING:
+        obsText = "Observations have been completed! Thank you for participating";
+        obsText2 = "File: "+filename;
+        break;
+    case ERROR:
+        obsText = "Error saving file! Unfortunately observations will be lost!";
+        obsText2 = "File: "+filename;
         break;
     default:
         break;
@@ -507,6 +526,10 @@ void display() {
 }
 
 void keyboard(unsigned char key, int x, int y) {
+    if (currentState == EXITING) {
+        if (key==27) std::exit(0);
+        return;
+    }
     switch (key) {
         case 27:
 #ifdef ALLOW_ADJUSTMENT
@@ -538,7 +561,7 @@ void keyboard(unsigned char key, int x, int y) {
 #endif
             break;
         case '1':
-            hapticMode=!hapticMode;
+            if (currentState==INTRO) hapticMode=!hapticMode;
             break;
         case 'p':
             glutReshapeWindow(300, 300);
@@ -564,12 +587,17 @@ void keyboard(unsigned char key, int x, int y) {
             if (currentState==CONFIRMING) {
                 observations->addObservation(storedLeftImageX, storedLeftImageY, storedRightImageX, storedRightImageY, hapticMode);
                 currentState = OBSERVING;
+                if (observations->getNumObservations()>=TOTAL_OBSERVATIONS) {
+                    saveObvervations();
+                    currentState = EXITING;
+                }
             } else if (currentState==INTRO) {
                 zoom = 8;
                 currentState = OBSERVING;
 			}
 			break;
 		case 8: //backspace
+        case '/':
             if (currentState==CONFIRMING) {
                 currentState = OBSERVING;
             }
