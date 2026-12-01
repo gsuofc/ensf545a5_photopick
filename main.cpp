@@ -168,11 +168,19 @@ void cross(double x, double y, double arm) {
     glPopMatrix();
 }
 
-void crossObs(double x, double y, double arm, double col) {
+void crossObs(double x, double y, double arm, double col, double rotate = 0.0, double xOff = 0.0, double yOff = 0.0) {
     x -= 0.5;
     y -= 0.5;
     x *= 2;
     y *= 2; //transform 0-1 to -1-1 space;
+    x -= xOff;
+    y -= yOff;
+    //rotate about true center similar to image
+    rotate = rotate*3.14159/180;
+    double xprime = x*cos(rotate)-y*sin(rotate);
+    double yprime = x*sin(rotate)+y*cos(rotate);
+    x = xprime+xOff;
+    y = yprime+yOff;
     glPushMatrix();
     glColor3f(1.0, col, 0.0);
     glBegin(GL_LINES);
@@ -182,7 +190,7 @@ void crossObs(double x, double y, double arm, double col) {
     glPopMatrix();
 }
 
-void drawCrossesOnObsPoints(int drawRightSide) {
+void drawCrossesOnObsPoints(int drawRightSide, int rotateImages=0) {
     int numObs = observations->getNumObservations();
 
     for (int i = 0; i < numObs; i++) {
@@ -192,10 +200,11 @@ void drawCrossesOnObsPoints(int drawRightSide) {
         double rightX = observations->getRightObservationX(i);
         double rightY = observations->getRightObservationY(i);
 
-		if (!drawRightSide)
-            crossObs(leftX, leftY, 0.01, 1.0);
+		if (!drawRightSide) {
+            crossObs(leftX, leftY, 0.01, 0.5, leftImage->getRotationAngle()*rotateImages, leftImage->getXAlign()*rotateImages, leftImage->getYAlign()*rotateImages);
+        }
         else
-            crossObs(rightX, rightY, 0.01, 0.5);
+            crossObs(rightX, rightY, 0.01, 0.5, rightImage->getRotationAngle()*rotateImages, rightImage->getXAlign()*rotateImages, rightImage->getYAlign()*rotateImages);
     }
 }
 
@@ -309,22 +318,20 @@ void drawText(int width, int height) {
             "Seperation: " + to_string(xSeperation) + ", " + to_string(ySeperation),
             "Rotation: " + to_string(leftImage->getRotationAngle()) + ", " + to_string(rightImage->getRotationAngle()), 
     #ifdef ALLOW_ADJUSTMENT
-            "Adjustments enabled: Move (Mouse), Rotate (c,v)"
+            "Adjustments enabled: Move (Mouse), Rotate (c,v)",
     #else
-            "Adjustments disabled (eye adjustments can be done with z, x)"
+            "Adjustments disabled (eye adjustments can be done with z, x)",
     #endif
-            "",
             "Hide HUD (h), Exit fullscreen (p), Quit (esc)",
             "Pan (w,s,a,d), Zoom (q,e)",
             "Window: "+to_string(width)+"x"+to_string(height),
             "Stereo Mode (space): "+getYesNo(stereoView),
             "Haptic Device Connected: " + getYesNo(usingHaptics),
             "Haptic Mode (1): "+to_string(hapticMode+1),
-            "",
             "Observing: ("+to_string(obsX)+","+to_string(obsY)+")",
 			"Left image obs: (" + to_string(storedLeftImageX) + "," + to_string(storedLeftImageY) + ")",
         };
-        int HUDlength = 15;
+        int HUDlength = 13;
         for (int i=0; i<HUDlength; i++) drawBitmapText(0,18*i,HUDTXT[i]);
     }
     string obsText = "";
@@ -381,13 +388,13 @@ void drawObservingScene(double width, double height) {
     if (stereoView) {
         glViewport(width / 4, 0, width / 4, height * .75);
         leftImage->draw();
-        if (currentState == CONFIRMING) crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0);
-        drawCrossesOnObsPoints(0);
+        if (currentState == CONFIRMING) crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0, leftImage->getRotationAngle(), leftImage->getXAlign(), leftImage->getYAlign());
+        drawCrossesOnObsPoints(0,1);
 
         glViewport((width * 3) / 4, 0, width / 4, height * .75);
         rightImage->draw();
-        if (currentState == CONFIRMING) crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0);
-        drawCrossesOnObsPoints(1);
+        if (currentState == CONFIRMING) crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0, rightImage->getRotationAngle(), rightImage->getXAlign(), rightImage->getYAlign());
+        drawCrossesOnObsPoints(1,1);
 
         glScaled(PIP_ZOOM, PIP_ZOOM, 1);
 
@@ -529,10 +536,10 @@ void keyboard(unsigned char key, int x, int y) {
             break;
 #ifdef ALLOW_ADJUSTMENT
         case 'c':
-			leftImage->rotateAdd(0.1);
+			leftImage->rotateAdd(20);
 			break;
         case 'v':
-            leftImage->rotateAdd(-0.1);
+            leftImage->rotateAdd(-20);
             break;
 #endif
         case 13: //enter
@@ -540,6 +547,7 @@ void keyboard(unsigned char key, int x, int y) {
                 observations->addObservation(storedLeftImageX, storedLeftImageY, storedRightImageX, storedRightImageY, hapticMode);
                 currentState = OBSERVING;
             } else if (currentState==INTRO) {
+                zoom = 8;
                 currentState = OBSERVING;
 			}
 			break;
