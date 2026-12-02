@@ -105,7 +105,7 @@ enum programState {
 	OBSERVING,
 	CONFIRMING,
 	EXITING,
-    ERROR
+    ERRORING,
 };
 
 programState currentState = INTRO;
@@ -154,7 +154,7 @@ void saveObvervations() {
     yCam = 0;
     int status = observations->saveToFile(filename);
     if (status) currentState = EXITING;
-    else currentState = ERROR;
+    else currentState = ERRORING;
 }
 
 void drawBitmapText(float x, float y, const std::string& text) {
@@ -387,7 +387,7 @@ void drawText(int width, int height) {
         obsText = "Observations have been completed! Thank you for participating";
         obsText2 = "File: "+filename;
         break;
-    case ERROR:
+    case ERRORING:
         obsText = "Error saving file! Unfortunately observations will be lost!";
         obsText2 = "File: "+filename;
         break;
