@@ -111,7 +111,7 @@ enum programState {
 programState currentState = INTRO;
 std::time_t now = std::time(nullptr);
 std::tm* localTime = std::localtime(&now);
-string filename = "observations/obs_"+to_string(localTime->tm_hour)+to_string(localTime->tm_min)+to_string(localTime->tm_sec)+".txt";
+string filename = "observations/obs_"+to_string(localTime->tm_hour)+"_" + to_string(localTime->tm_min) + "_"+to_string(localTime->tm_sec) + ".txt";
 
 string getYesNo(int condition) {
     if (condition) return "Yes";
