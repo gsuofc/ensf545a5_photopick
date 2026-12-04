@@ -37,3 +37,21 @@ int imageObservations::saveToFile(const std::string& filename) {
 	outFile.close();
 	return 1;
 }
+
+int imageObservations::loadFromFile(const std::string& filename) {
+    std::ifstream inFile(filename);
+    if (!inFile.is_open()) {
+        std::cerr << "Error opening file for reading: " << filename << std::endl;
+        return 0;
+    }
+
+    double xLeft, yLeft, xRight, yRight;
+    int hapticMode;
+
+    while (inFile >> xLeft >> yLeft >> xRight >> yRight >> hapticMode) {
+        addObservation(xLeft, yLeft, xRight, yRight, hapticMode);
+    }
+
+    inFile.close();
+    return 1;
+}

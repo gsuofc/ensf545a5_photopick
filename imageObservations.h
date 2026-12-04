@@ -16,6 +16,7 @@ class imageObservations {
 		double getRightObservationX(int index) { return rightImageObservations[index].first; };
 		double getRightObservationY(int index) { return rightImageObservations[index].second; };
 		int saveToFile(const std::string& filename);
+		int loadFromFile(const std::string& filename);
 	private:
 		std::vector<std::pair<double, double>> leftImageObservations;
 		std::vector<std::pair<double, double>> rightImageObservations;

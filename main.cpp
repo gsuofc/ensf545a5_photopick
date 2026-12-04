@@ -421,13 +421,13 @@ void drawViewports() {
 
 void drawObservingScene(double width, double height) {
     if (stereoView) {
-        glViewport(width / 4, 0, width / 4, height * .75);
+        glViewport(0, 0, width / 2, height * .75);
         glTranslated(eyeSepAdj,0,0);
         leftImage->draw();
         if (currentState == CONFIRMING) crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0, leftImage->getRotationAngle(), leftImage->getXAlign(), leftImage->getYAlign());
         drawCrossesOnObsPoints(0,1);
 
-        glViewport((width * 3) / 4, 0, width / 4, height * .75);
+        glViewport(width/2, 0, width / 2, height * .75);
         glTranslated(-eyeSepAdj*2,0,0);
         rightImage->draw();
         if (currentState == CONFIRMING) crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0, rightImage->getRotationAngle(), rightImage->getXAlign(), rightImage->getYAlign());
@@ -437,34 +437,6 @@ void drawObservingScene(double width, double height) {
 
         glScaled(PIP_ZOOM, PIP_ZOOM, 1);
 
-        //Draw mini viewports
-        if (currentState == CONFIRMING) {
-            glViewport(0, height/4, width / 8, height * (.75 / 2));
-            leftImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(0);
-            crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0);
-
-            glViewport(width / 8, height / 4, width / 8, height * (.75 / 2));
-            rightImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(1);
-            crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0);
-
-            glViewport(width / 2, height / 4, width / 8, height * (.75 / 2));
-            leftImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(0);
-            crossObs(storedLeftImageX, storedLeftImageY, 0.01, 0.0);
-
-            glViewport(width / 2 + width / 8, height / 4, width / 8, height * (.75 / 2));
-            rightImage->drawWithoutRotate();
-            drawCrossesOnObsPoints(1);
-            crossObs(storedRightImageX, storedRightImageY, 0.01, 0.0);
-        }
-        else {
-            glViewport(0, 0, width / 4, height * .75);
-            drawViewports();
-            glViewport(width / 2, 0, width / 4, height * .75);
-            drawViewports();
-        }
     }
     else {
         glViewport(0, 0, width, height);
@@ -515,12 +487,12 @@ void display() {
     glLoadIdentity();
     if (stereoView) {
         glViewport(0,0,width/5,height);
-        drawText(width/2, height);
+        //drawText(width/2, height);
 
         glViewport(width/2,0,width/5,height);
-        drawText(width/2, height);
+        //drawText(width/2, height);
     } else {
-        drawText(width, height);
+        //drawText(width, height);
     }
 
     glutSwapBuffers();
@@ -540,16 +512,16 @@ void keyboard(unsigned char key, int x, int y) {
             std::exit(0);
             break;
         case 's':
-            yCam+=0.25/zoom;
+            yCam+=0.025/zoom;
             break;
         case 'w':
-            yCam+=-0.25/zoom;
+            yCam+=-0.025/zoom;
             break;
         case 'd':
-            xCam-=0.25/zoom;
+            xCam-=0.025/zoom;
             break;
         case 'a':
-            xCam+=0.25/zoom;
+            xCam+=0.025/zoom;
             break;
         case 'q':
             if (zoom>=1) zoom/=2;
@@ -785,6 +757,22 @@ int main(int argc, char** argv) {
 	leftImage->rotate(leftRotationAngle);
 	rightImage->rotate(rightRotationAngle);
 
+    //Load observations for analysis
+    if (false) {
+    observations->loadFromFile("observations/obs_10_12_13.txt");
+    observations->loadFromFile("observations/obs_10_25_36.txt");
+    observations->loadFromFile("observations/obs_11_13_18.txt");
+    observations->loadFromFile("observations/obs_10_49_5.txt");
+    observations->loadFromFile("observations/obs_11_1_46.txt");
+    observations->loadFromFile("observations/obs_10_38_1.txt");
+    } else {
+    observations->loadFromFile("observations/obs_10_18_54.txt");//
+    observations->loadFromFile("observations/obs_10_31_54.txt");//
+    observations->loadFromFile("observations/obs_11_18_40.txt");//
+    observations->loadFromFile("observations/obs_11_6_8.txt");//
+    observations->loadFromFile("observations/obs_10_51_19.txt");//
+    observations->loadFromFile("observations/obs_10_42_53.txt");//
+}
     glutMainLoop();
     return 0;
 }
